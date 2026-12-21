@@ -47,3 +47,28 @@ def create_invoice(invoice: Invoice):
     record = {**invoice.model_dump(), "confidence": confidence, "status": status}
     invoices.append(record)
     return {"saved": record, "count": len(invoices)}
+
+import json
+import urllib.request
+
+class InvoiceText(BaseModel):
+    text: str
+
+def extract_with_llm(text):
+    prompt = ("Extract invoice fields as JSON only, keys: vendor, invoice_number, date, total, tax. "
+              "total and tax are numbers. If tax missing use 0.\nInvoice:\n" + text)
+    body = json.dumps({"model": "qwen3:1.7b", "prompt": prompt, "stream": False, "format": "json"}).encode()
+    req = urllib.request.Request("http://localhost:11434/api/generate", data=body,
+                                 headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        return json.loads(json.loads(r.read())["response"])
+
+@app.post("/invoices/extract")
+def extract_invoice(payload: InvoiceText):
+    try:
+        data = extract_with_llm(payload.text)
+        invoice = Invoice(**data)
+
+    except Exception as e:
+        raise HTTPException(status_code=422, detail=f"Failed to extract invoice: {str(e)}")
+    return create_invoice(invoice)
