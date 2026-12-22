@@ -1,7 +1,13 @@
+import json
+import os
+import sqlite3
+import urllib.request
+
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, field_validator
 
 app = FastAPI(title="ClientOps Agent Platform")
+DB_PATH = os.getenv("CLIENTOPS_DB", "clientops.db")
 
 class Invoice(BaseModel):
     vendor: str
@@ -24,7 +30,31 @@ class Invoice(BaseModel):
             raise ValueError("tax cannot be negative")
         return value
 
-invoices = []
+def connect():
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+def init_db():
+    with connect() as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS invoices (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                vendor TEXT NOT NULL,
+                invoice_number TEXT NOT NULL,
+                date TEXT NOT NULL,
+                total REAL NOT NULL,
+                tax REAL NOT NULL,
+                confidence REAL NOT NULL,
+                status TEXT NOT NULL
+            )
+        """)
+        conn.execute("""
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_invoice_unique
+            ON invoices (LOWER(vendor), invoice_number)
+        """)
+
+init_db()
 
 @app.get("/health")
 def health():
@@ -32,24 +62,33 @@ def health():
 
 @app.get("/invoices")
 def list_invoices():
+    with connect() as conn:
+        rows = conn.execute("SELECT * FROM invoices ORDER BY id").fetchall()
+    invoices = [dict(row) for row in rows]
     return {"count": len(invoices), "invoices": invoices}
 
 @app.post("/invoices")
 def create_invoice(invoice: Invoice):
     if invoice.tax > invoice.total:
         raise HTTPException(status_code=422, detail="tax cannot be more than total")
-    for saved in invoices:
-        if (saved["vendor"].lower() == invoice.vendor.lower()
-                and saved["invoice_number"] == invoice.invoice_number):
-            raise HTTPException(status_code=409, detail="duplicate invoice")
     confidence = 0.95 if invoice.tax > 0 else 0.70
     status = "auto_approved" if confidence >= 0.90 else "needs_review"
     record = {**invoice.model_dump(), "confidence": confidence, "status": status}
-    invoices.append(record)
-    return {"saved": record, "count": len(invoices)}
-
-import json
-import urllib.request
+    try:
+        with connect() as conn:
+            cursor = conn.execute("""
+                INSERT INTO invoices
+                    (vendor, invoice_number, date, total, tax, confidence, status)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            """, (
+                record["vendor"], record["invoice_number"], record["date"],
+                record["total"], record["tax"], record["confidence"], record["status"],
+            ))
+            record["id"] = cursor.lastrowid
+            count = conn.execute("SELECT COUNT(*) FROM invoices").fetchone()[0]
+    except sqlite3.IntegrityError:
+        raise HTTPException(status_code=409, detail="duplicate invoice")
+    return {"saved": record, "count": count}
 
 class InvoiceText(BaseModel):
     text: str
@@ -68,7 +107,6 @@ def extract_invoice(payload: InvoiceText):
     try:
         data = extract_with_llm(payload.text)
         invoice = Invoice(**data)
-
     except Exception as e:
-        raise HTTPException(status_code=422, detail=f"Failed to extract invoice: {str(e)}")
+        raise HTTPException(status_code=422, detail=f"extraction failed: {e}")
     return create_invoice(invoice)
