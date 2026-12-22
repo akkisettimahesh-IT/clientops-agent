@@ -1,0 +1,122 @@
+[
+  {
+    "name": "clean with GST",
+    "text": "ABC Supplies\nInvoice INV-E001\nDate: 2026-12-01\nTotal: $250.50\nGST: $11.93",
+    "expected": {
+      "vendor": "ABC Supplies",
+      "invoice_number": "INV-E001",
+      "date": "2026-12-01",
+      "total": 250.5,
+      "tax": 11.93,
+      "status": "auto_approved"
+    }
+  },
+  {
+    "name": "no tax shown",
+    "text": "XYZ Rentals invoice INV-E002 dated 2026-12-02. Amount due 180.00 dollars.",
+    "expected": {
+      "vendor": "XYZ Rentals",
+      "invoice_number": "INV-E002",
+      "date": "2026-12-02",
+      "total": 180,
+      "tax": 0,
+      "status": "needs_review"
+    }
+  },
+  {
+    "name": "messy email style",
+    "text": "Hi, please pay invoice #INV-E003 from Northern Tools Ltd. Issued 2026-12-03, total CAD 1,240.00 including tax 59.05. Thanks!",
+    "expected": {
+      "vendor": "Northern Tools Ltd",
+      "invoice_number": "INV-E003",
+      "date": "2026-12-03",
+      "total": 1240.0,
+      "tax": 59.05,
+      "status": "auto_approved"
+    }
+  },
+  {
+    "name": "small purchase",
+    "text": "Calgary Fasteners - INV-E004 - 2026-12-04 - Total $42.00 - Tax $2.00",
+    "expected": {
+      "vendor": "Calgary Fasteners",
+      "invoice_number": "INV-E004",
+      "date": "2026-12-04",
+      "total": 42,
+      "tax": 2,
+      "status": "auto_approved"
+    }
+  },
+  {
+    "name": "service invoice no tax",
+    "text": "Invoice INV-E005\nVendor: Prairie Cleaning Co\nDate: 2026-12-05\nTotal due: $600.00",
+    "expected": {
+      "vendor": "Prairie Cleaning Co",
+      "invoice_number": "INV-E005",
+      "date": "2026-12-05",
+      "total": 600,
+      "tax": 0,
+      "status": "needs_review"
+    }
+  },
+  {
+    "name": "subtotal trap",
+    "text": "Rocky Mountain Parts\nInvoice: INV-E006\nDate: 2026-12-06\nSubtotal: $500.00\nGST: $25.00\nTotal: $525.00",
+    "expected": {
+      "vendor": "Rocky Mountain Parts",
+      "invoice_number": "INV-E006",
+      "date": "2026-12-06",
+      "total": 525,
+      "tax": 25,
+      "status": "auto_approved"
+    }
+  },
+  {
+    "name": "date written out",
+    "text": "Bow Valley Electric, invoice INV-E007, December 7, 2026. Total $315.75, tax $15.04.",
+    "expected": {
+      "vendor": "Bow Valley Electric",
+      "invoice_number": "INV-E007",
+      "date": "2026-12-07",
+      "total": 315.75,
+      "tax": 15.04,
+      "status": "auto_approved"
+    }
+  },
+  {
+    "name": "vendor with numbers",
+    "text": "123 Plumbing Inc. Invoice INV-E008 Date 2026-12-08 Total 890.40 Tax 42.40",
+    "expected": {
+      "vendor": "123 Plumbing Inc",
+      "invoice_number": "INV-E008",
+      "date": "2026-12-08",
+      "total": 890.4,
+      "tax": 42.4,
+      "status": "auto_approved"
+    }
+  },
+  {
+    "name": "no tax word, zero",
+    "text": "Airdrie Office Supplies INV-E009 2026-12-09 total $97.20 tax $0.00",
+    "expected": {
+      "vendor": "Airdrie Office Supplies",
+      "invoice_number": "INV-E009",
+      "date": "2026-12-09",
+      "total": 97.2,
+      "tax": 0,
+      "status": "needs_review"
+    }
+  },
+  {
+    "name": "large invoice",
+    "text": "INVOICE INV-E010\nFrom: Summit Equipment Rentals\nDate: 2026-12-10\nAmount due: $12,600.00\nTax included: $600.00",
+    "expected": {
+      "vendor": "Summit Equipment Rentals",
+      "invoice_number": "INV-E010",
+      "date": "2026-12-10",
+      "total": 12600,
+      "tax": 600,
+      "status": "auto_approved"
+    }
+  }
+]
