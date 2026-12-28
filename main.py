@@ -4,6 +4,7 @@ import sqlite3
 import urllib.request
 import re
 from datetime import datetime
+from validation import validate_business_rules, score_invoice
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, field_validator
@@ -91,10 +92,11 @@ def list_invoices():
 
 @app.post("/invoices")
 def create_invoice(invoice: Invoice):
-    if invoice.tax > invoice.total:
-        raise HTTPException(status_code=422, detail="tax cannot be more than total")
-    confidence = 0.95 if invoice.tax > 0 else 0.70
-    status = "auto_approved" if confidence >= 0.90 else "needs_review"
+    try:
+        validate_business_rules(invoice)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    confidence, status = score_invoice(invoice)
     record = {**invoice.model_dump(), "confidence": confidence, "status": status}
     try:
         with connect() as conn:
