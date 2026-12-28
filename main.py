@@ -2,6 +2,8 @@ import json
 import os
 import sqlite3
 import urllib.request
+import re
+from datetime import datetime
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, field_validator
@@ -28,6 +30,26 @@ class Invoice(BaseModel):
     def tax_cannot_be_negative(cls, value):
         if value < 0:
             raise ValueError("tax cannot be negative")
+        return value
+    @field_validator("vendor")
+    @classmethod
+    def normalize_vendor(cls, value):
+         return value.strip().rstrip(".").strip()
+
+    @field_validator("invoice_number")
+    @classmethod
+    def normalize_invoice_number(cls, value):
+        return re.sub(r"^invoice\s*[:#]?\s+", "", value.strip(), flags=re.I).strip()
+
+    @field_validator("date")
+    @classmethod
+    def normalize_date(cls, value):
+        value = value.strip()
+        for fmt in ("%Y-%m-%d", "%B %d, %Y", "%b %d, %Y", "%B %d %Y"):
+            try:
+                return datetime.strptime(value, fmt).date().isoformat()
+            except ValueError:
+                 pass
         return value
 
 def connect():
